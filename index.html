@@ -440,6 +440,74 @@ html[data-theme="light"] .wipe{mix-blend-mode:multiply}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 </style>
+<script>
+/* ═══ WBBeispiel-Start: Band „Beispieldaten“ – gleich in allen Werkzeugen ═══
+   Solange kein eigener Bestand geladen ist, zeigt das Werkzeug erfundene
+   Beispieldaten, damit man seine Absicht sofort sieht. Dieses Band macht das
+   unübersehbar: unten links (die Mitte gehört dem Dock), bernsteinfarben, mit „Eigene Daten laden“ und
+   „Ausblenden“. Beispieldaten landen nie im echten Speicher.
+   WBBeispiel.setzen(an, { laden:fn, leeren:fn, text:'…' }) – idempotent,
+   darf bei jedem Zeichnen aufgerufen werden. Im Schaufenster (ohne Lizenz)
+   sagt das Lizenzband dasselbe; dann bleibt dieses Band weg. */
+(function () {
+  'use strict';
+  if (window.WBBeispiel) return;
+  var el = null, o = {};
+  function stil() {
+    if (document.getElementById('wbb-stil')) return;
+    var st = document.createElement('style'); st.id = 'wbb-stil';
+    st.textContent =
+      '.wbb{position:fixed;left:14px;bottom:14px;z-index:2147482000;' +
+      'display:flex;align-items:center;gap:10px;white-space:nowrap;justify-content:center;max-width:calc(50vw - 160px);' +
+      'padding:7px 8px 7px 14px;border-radius:999px;font:600 12.5px/1.25 var(--display,system-ui,sans-serif);' +
+      'color:#1A1204;background:var(--amber,var(--accent,#F2B33D));' +
+      'box-shadow:0 10px 30px -10px rgba(0,0,0,.55),0 0 0 3px color-mix(in srgb,var(--amber,var(--accent,#F2B33D)) 28%,transparent)}' +
+      '.wbb .wbb-p{width:8px;height:8px;border-radius:50%;background:#1A1204;flex:none;animation:wbbP 1.8s ease-in-out infinite}' +
+      '.wbb b{letter-spacing:.08em;text-transform:uppercase;font-size:11.5px}' +
+      '.wbb .wbb-t{font-weight:500;opacity:.85;overflow:hidden;text-overflow:ellipsis;min-width:0}' +
+      '.wbb b,.wbb button,.wbb .wbb-p{flex:none}' +
+      '.wbb button{font:inherit;font-size:12px;cursor:pointer;border-radius:999px;padding:5px 11px;min-height:26px;' +
+      'border:1px solid rgba(26,18,4,.35);background:rgba(255,255,255,.28);color:#1A1204}' +
+      '.wbb button:hover{background:rgba(255,255,255,.5)}' +
+      '.wbb button.wbb-h{background:#1A1204;color:var(--amber,var(--accent,#F2B33D));border-color:transparent}' +
+      '@keyframes wbbP{50%{opacity:.25}}' +
+      '@media (max-width:1100px){.wbb .wbb-t{display:none}}' +
+      '@media (max-width:760px){.wbb{max-width:calc(100vw - 28px);bottom:84px}}' +
+      '@media print{.wbb{display:none}}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function schaufenster() {
+    try { return !!(window.WBTor && WBTor.beispiel && WBTor.beispiel()); } catch (e) { return false; }
+  }
+  function bauen() {
+    stil();
+    el = document.createElement('div');
+    el.className = 'wbb'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="wbb-p" aria-hidden="true"></span><b>Beispieldaten</b>' +
+      '<span class="wbb-t"></span>' +
+      '<button type="button" class="wbb-h" data-wbb="laden">Eigene Daten laden</button>' +
+      '<button type="button" data-wbb="leeren" title="Beispiel ausblenden und leer beginnen">Ausblenden</button>';
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-wbb]'); if (!b) return;
+      var f = o[b.getAttribute('data-wbb')]; if (typeof f === 'function') f();
+    });
+    document.body.appendChild(el);
+  }
+  function setzen(an, opt) {
+    o = opt || o || {};
+    if (an && schaufenster()) an = false;
+    if (!an) { if (el) { el.remove(); el = null; } return; }
+    if (!document.body) { document.addEventListener('DOMContentLoaded', function () { setzen(an, o); }, { once: true }); return; }
+    if (!el) bauen();
+    var t = o.text || 'erfunden, zeigt, wofür das Werkzeug da ist · wird nicht gespeichert';
+    el.querySelector('.wbb-t').textContent = t; el.title = 'Beispieldaten: ' + t;
+    el.querySelector('[data-wbb="laden"]').hidden = typeof o.laden !== 'function';
+    el.querySelector('[data-wbb="leeren"]').hidden = typeof o.leeren !== 'function';
+  }
+  window.WBBeispiel = { setzen: setzen, an: function () { return !!el; } };
+})();
+/* ═══ WBBeispiel-Ende ═══ */
+</script>
 </head>
 <body>
 <div class="bg" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
@@ -2143,6 +2211,11 @@ const kpiSatz={
 
 /* ─── Aufbau der Seite ─────────────────────────────────────── */
 function renderAll(){
+  if(window.WBBeispiel)WBBeispiel.setzen(!!RAW._demo,{
+    text:'erfundene Issues, Workitems und Buchungen · wird nicht gespeichert',
+    laden:()=>{const d=$('.drop[data-f="iss"]');if(d){d.scrollIntoView({block:'center'});d.click()}},
+    leeren:()=>{RAW={};build();renderAll()}
+  });
   TIPS.clear();
   const has=D&&(D.issues.length||D.wis.length||D.bks.length);
   renderStats();
@@ -2168,6 +2241,7 @@ function renderAll(){
    Nur Zahlen, keine Namen. Gilt fuer die aktuellen Filter (Assignee). */
 function lesekopieSchreiben(){
   try{
+    if(RAW._demo)return; // Beispieldaten nie in die Lesekopie für den Kontor
     if(!D||!D.issues||!D.issues.length){localStorage.removeItem('wb-ausw-stand');return}
     const dc=defCats(),Y=new Map(),g=y=>{if(!Y.has(y))Y.set(y,{jahr:y,issues:0,defekte:0,offen:0,geplant:0,abger:0});return Y.get(y)};
     const zu=s=>/clos|done|resolv|reject|cancel|abgeschl|geschlossen|erledigt/i.test(String(s||''));
@@ -2360,7 +2434,7 @@ function saveSettings(){
 }
 
 /* ─── Beispieldaten ────────────────────────────────────────── */
-function demo(){
+function demo(still){
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(rnd()*a.length)];
   const ppl=['Anna Becker (EDS-SW)','Jonas Weber (EDS-SW)','Lena Hoffmann (EDS-SYS)','Murat Yilmaz (EDS-TST)','Sophie Klein (EDS-SYS)','Tim Schäfer (EDS-TST)','Paul Wagner (EDS-SW)'];
   const cats=['Defect','Defect','Change Request','Task','Improvement'];
@@ -2387,7 +2461,7 @@ function demo(){
   RAW={_demo:true,iss:{name:'Beispiel_Issues.xlsx',rows:iss},wi:{name:'Beispiel_Workitems.xlsx',rows:wi},bk:{name:'Beispiel_Buchungen.xlsx',rows:bk}};
   CFG.people['Sophie Klein (EDS-SYS)']=Object.assign(CFG.people['Sophie Klein (EDS-SYS)']||{},{wh:CFG.people['Sophie Klein (EDS-SYS)']?.wh||'30'});
   CFG.people['Tim Schäfer (EDS-TST)']=Object.assign(CFG.people['Tim Schäfer (EDS-TST)']||{},{wh:CFG.people['Tim Schäfer (EDS-TST)']?.wh||'20'});
-  build();renderAll();toast('Beispieldaten geladen – eigene Dateien ersetzen sie');
+  build();renderAll();if(!still)toast('Beispieldaten geladen – eigene Dateien ersetzen sie');
 }
 
 /* ───────── Meniskus-Dock ─────────
@@ -2567,6 +2641,7 @@ function themeSetzen(t){document.documentElement.setAttribute('data-theme',t);co
 let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 async function takeFiles(files,key){
   try{
+    if(RAW._demo)RAW={}; // eigene Dateien nie mit dem Beispiel mischen
     if(key){await readFile(files[0],key)}
     else{ // mehrere Dateien auf einmal: nach Spaltenzahl/Namen zuordnen
       for(const f of files){const n=f.name.toLowerCase();const k=/work|wi[_ -]/.test(n)?'wi':/book|buch|effort|aufwand|time/.test(n)?'bk':/issue/.test(n)?'iss':null;if(k)await readFile(f,k)}
@@ -2691,7 +2766,10 @@ function bind(){
   let rt,lw=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-lw)<20)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(()=>D&&rerender(),180)});
 }
 /* Start hinter dem Lizenztor – wie in allen Werkzeugen der Werkbank. */
-(window.WBTor&&WBTor.start?WBTor.start:(f=>f()))(()=>{bind();build();renderAll();lesekopie()});
+(window.WBTor&&WBTor.start?WBTor.start:(f=>f()))(()=>{bind();
+  /* Noch keine eigenen Dateien: Beispiel zeigen, bis echte kommen (nur im Arbeitsspeicher) */
+  if(!['iss','wi','bk'].some(k=>RAW[k]&&RAW[k].rows&&RAW[k].rows.length))demo(true);
+  else{build();renderAll();lesekopie()}});
 
 </script>
 <script>/* ═══ WBMarke-Block */
