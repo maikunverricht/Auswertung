@@ -234,6 +234,11 @@ input[type=checkbox]{accent-color:var(--amber);width:15px;height:15px}
   background:var(--surface);box-shadow:var(--shadow-lg);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
   font:400 12px/1.45 var(--mono);letter-spacing:.01em;color:var(--text-2);text-align:left;white-space:normal;
   opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity var(--t-s),transform var(--t-s),visibility 0s var(--t-s)}
+.info-tip.links{left:auto;right:-8px}
+/* Review 18.12.2026: unter der Prozessleiste braucht der Kopf keinen eigenen Abstand zur Kopfzeile mehr */
+.wbm ~ .hero{padding-top:30px}
+/* Review 18.12.2026: unsichtbare Hinweise am rechten Rand machten die Seite breiter als das Fenster */
+html{overflow-x:clip}
 .info-tip span{display:flex;gap:12px}
 .info-tip i{font-style:normal;color:var(--text-3);width:82px;flex:none;text-transform:uppercase;font-size:11px;letter-spacing:.14em;padding-top:2px}
 .info-tip em{font-style:normal;color:var(--text)}
@@ -335,7 +340,7 @@ td .wh{width:70px;height:26px;border-radius:8px;border:1px solid var(--line);bac
 
 /* Panels und Dialoge */
 .ans-menue{position:relative}
-.ans-panel{position:absolute;right:0;top:44px;z-index:60;width:300px;max-height:70vh;overflow:auto;padding:10px;border-radius:16px;border:1px solid var(--glass-edge);
+.ans-panel{position:absolute;right:0;top:44px;z-index:60;width:300px;max-height:min(70vh,calc(100vh - 90px));overflow:auto;padding:10px;border-radius:16px;border:1px solid var(--glass-edge);
   background:var(--surface);box-shadow:var(--shadow-lg);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .ans-kopf{margin:2px 6px 6px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3)}
 .ans-panel label{display:flex;gap:9px;align-items:center;padding:5px 6px;border-radius:9px;font-size:13.5px;cursor:pointer}
@@ -1221,8 +1226,24 @@ html[data-theme="light"] .wipe{mix-blend-mode:multiply}
     }
     return a;
   }
+  /* Seit 18.12.2026 (Review): Mit gültiger Lizenz steht kein Knopf „Lizenz“ mehr in der Leiste (wie im
+     Arbeitsplatz). Die Zeile „Lizenziert für …“ unten öffnet dann den Dialog zum Ändern. */
+  var bandKlick = false;
+  function lizenzBandKlick() {
+    if (bandKlick) return; bandKlick = true;
+    var st = document.createElement('style');
+    st.textContent = '.wbl-band.wbl-ok{cursor:pointer}.wbl-band.wbl-ok:hover{text-decoration:underline;text-underline-offset:3px}';
+    (document.head || document.documentElement).appendChild(st);
+    document.addEventListener('click', function (e) {
+      var z = e.target.closest && e.target.closest('.wbl-band.wbl-ok'); if (z) dialogAuf();
+    });
+    var titel = function () { var z = document.querySelector('.wbl-band.wbl-ok'); if (z && !z.title) { z.title = 'Lizenz ansehen oder ändern'; z.setAttribute('role', 'button'); z.tabIndex = 0;
+      z.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dialogAuf(); } }); } };
+    setTimeout(titel, 300); setTimeout(titel, 1500); setTimeout(titel, 4000);
+  }
   function fussknopf() {
     if (!cfg.fuss) return;
+    if (lage && lage.status === 'frei' && !offenOhnePruefung) { lizenzBandKlick(); return; }
     var f = document.querySelector(cfg.fuss);
     if (!f) {
       /* Manche Werkzeuge rufen start() beim Parsen auf – dann steht die
@@ -2312,8 +2333,15 @@ function syncGroups(){
   const gs=Object.keys(GROUPS);
   $$('#drow .dock-btn').forEach(b=>b.hidden=!katHat(b.dataset.g));
   if(!katHat(AKT))AKT=gs.find(katHat)||gs[0];
-  $$('.kat').forEach(k=>k.hidden=k.dataset.g!==AKT);
+  const keine=!gs.some(katHat);
+  $$('.kat').forEach(k=>k.hidden=keine||k.dataset.g!==AKT);
   const hat=!!(D&&(D.issues.length||D.wis.length||D.bks.length));
+  /* Review 18.12.2026: „Ansichten → Keine“ ließ eine leere Überschrift stehen – jetzt ein Hinweis mit Weg zurück */
+  let leer=$('#alleAus');
+  if(keine&&hat){if(!leer){leer=document.createElement('div');leer.id='alleAus';leer.className='glass card';leer.style.marginTop='22px';
+      leer.innerHTML='<div class="empty" style="padding:36px 10px">Alle Berichte sind ausgeblendet. <button class="pill sm" type="button" id="alleAusEin">Alle wieder einblenden</button></div>';
+      $('#reports').prepend(leer);$('#alleAusEin').onclick=()=>$('#ansAlle').click()}}
+  else if(leer)leer.remove();
   $('#dock').hidden=!hat||!gs.some(katHat);
   if(hat&&typeof Dock!=='undefined'){Dock.aufbauen();const i=Dock.indexVon(AKT);if(i>=0)Dock.setzen(i,false,true)}
 }
@@ -2537,6 +2565,7 @@ const Dock = (function(){
     row.style.top=G.top+'px'; row.style.left=G.pad+'px';
     row.style.height=G.H+'px'; row.style.width=(btns.length*G.item)+'px';
     btns.forEach((b,i) => { b.style.width=G.item+'px'; centers[i]=G.pad+G.item*i+G.item/2; });
+    if (active>=btns.length) active=Math.max(0,btns.length-1);
     bead.style.width=bead.style.height=(G.rb*2)+'px';
     nameEl.style.top=(G.top+G.H-17)+'px';
     bead.setAttribute('aria-valuemax', btns.length);
@@ -2564,6 +2593,7 @@ const Dock = (function(){
       ' L 0 '+(t+G.R)+' A '+G.R+' '+G.R+' 0 0 1 '+G.R+' '+t+' Z';
   }
   function zeichnen(){
+    if(!btns.length||!isFinite(x))return;   /* Review 18.12.2026: alle Berichte ausgeblendet → kein Dock, kein NaN-Pfad */
     const p=pfad(x,vx);
     plate.setAttribute('d',p);
     if (kannSchneiden) blur.style.clipPath='path("'+p+'")';
@@ -2589,6 +2619,7 @@ const Dock = (function(){
   }
   function farbe(){
     const b=btns[active], hell=root.dataset.theme==='light';
+    if(!b)return;   /* Review 18.12.2026: nach dem Ausblenden von Kategorien + Hell/Dunkel → „reading 'dataset'“ */
     root.style.setProperty('--dacc', hell ? b.dataset.accHell : b.dataset.acc);
   }
   const wipeEl=document.createElement('div');
@@ -3547,5 +3578,9 @@ WBMarke.start({vor:'main section.hero',schritt:function(){return 'ist';}});
 })();
 /* ═══ WBDockUnterpunkte-Ende ═══ */</script>
 
+<script>/* Info-Hinweise klappen nach links, wenn sie rechts aus dem Fenster ragen würden (Review 18.12.2026) */
+(function(){ function pruefen(e){ var b=e.target.closest&&e.target.closest('.info-btn,.info-i'); if(!b) return; var i=b.closest('.info-i')||b.parentElement, tip=i&&i.querySelector('.info-tip'); if(!tip) return;
+  tip.classList.remove('links'); if(tip.getBoundingClientRect().right>document.documentElement.clientWidth-8) tip.classList.add('links'); }
+  document.addEventListener('pointerover',pruefen,true); document.addEventListener('focusin',pruefen,true); document.addEventListener('click',pruefen,true); })();</script>
 </body>
 </html>
