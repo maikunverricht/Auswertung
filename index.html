@@ -119,8 +119,10 @@ h1{font-size:clamp(26px,3.6vw,40px);line-height:1.08;letter-spacing:-.035em;marg
 h1 span{font-variation-settings:'wdth' 116,'wght' 800}
 h1 em{font-style:italic;font-weight:600;background:linear-gradient(94deg,var(--em-1),var(--em-2) 52%,var(--em-3));
   -webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.06em}
-.lead{max-width:640px;color:var(--text-2);font-size:15.5px;margin:10px 0 0}
-.stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--text-3)}
+/* Name steht in der Kopfzeile: Titel nur noch für Vorleseprogramme */
+.nur-vorlesen{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.lead{max-width:none;color:var(--text-2);font-size:14px;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px;font-family:var(--mono);font-size:12px;color:var(--text-3)}
 .stats b{color:var(--text);font-weight:500}
 
 /* Glasflächen */
@@ -239,7 +241,7 @@ input[type=checkbox]{accent-color:var(--amber);width:15px;height:15px}
   opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity var(--t-s),transform var(--t-s),visibility 0s var(--t-s)}
 .info-tip.links{left:auto;right:-8px}
 /* Review 18.12.2026: unter der Prozessleiste braucht der Kopf keinen eigenen Abstand zur Kopfzeile mehr */
-.wbm ~ .hero{padding-top:30px}
+.wbm ~ .hero{padding-top:14px}
 /* Review 18.12.2026: unsichtbare Hinweise am rechten Rand machten die Seite breiter als das Fenster */
 html{overflow-x:clip}
 .info-tip span{display:flex;gap:12px}
@@ -693,8 +695,7 @@ WBAufbau({ id:'ausw', flaeche:'main', stufen:['.hero > *', '.files > .drop-w', '
 
 <main>
   <section class="hero">
-    <div class="eyebrow">Issues · Workitems · Buchungen</div>
-    <h1><span>Aufwand und</span> <em>Durchlaufzeit.</em></h1>
+    <h1 class="nur-vorlesen">Auswertung</h1>
     <p class="lead">Drei Excel-Dateien hineinziehen – die Auswertung entsteht hier im Browser. Nichts verlässt das Gerät.</p>
     <div class="stats" id="stats"></div>
   </section>
